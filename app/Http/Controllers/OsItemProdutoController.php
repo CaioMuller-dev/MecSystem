@@ -3,63 +3,75 @@
 namespace App\Http\Controllers;
 
 use App\Models\OsItemProduto;
+use App\Models\OrdemServico;
+use App\Models\Produto;
 use Illuminate\Http\Request;
 
 class OsItemProdutoController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
     public function index()
     {
-        //
+        $itensProduto = OsItemProduto::with(['ordemServico','produto'])
+            ->paginate(10);
+
+        return view('os-itens-produto.index', compact('itensProduto'));
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
     public function create()
     {
-        //
+        $ordensServico = OrdemServico::all();
+        $produtos = Produto::all();
+
+        return view('os-itens-produto.create', compact('ordensServico', 'produtos'));
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(Request $request)
     {
-        //
+        $request->validate([
+            'ordem_servico_id' => ['required', 'exists:ordens_servico,id'],
+            'produto_id' => ['required', 'exists:produtos,id'],
+            'quantidade' => ['required', 'numeric', 'min:0.001'],
+            'preco_unitario' => ['required', 'numeric', 'min:0'],
+        ]);
+
+        OsItemProduto::create($request->all());
+
+        return redirect()->route('os-itens-produto.index')
+            ->with('success', 'Item de produto cadastrado com sucesso!');
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(OsItemProduto $osItemProduto)
-    {
-        //
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     */
     public function edit(OsItemProduto $osItemProduto)
     {
-        //
+        $ordensServico = OrdemServico::all();
+        $produtos = Produto::all();
+
+        return view('os-itens-produto.edit', compact(
+            'osItemProduto',
+            'ordensServico',
+            'produtos'
+        ));
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
     public function update(Request $request, OsItemProduto $osItemProduto)
     {
-        //
+        $request->validate([
+            'ordem_servico_id' => ['required', 'exists:ordens_servico,id'],
+            'produto_id' => ['required', 'exists:produtos,id'],
+            'quantidade' => ['required', 'numeric', 'min:0.001'],
+            'preco_unitario' => ['required', 'numeric', 'min:0'],
+        ]);
+
+        $osItemProduto->update($request->all());
+
+        return redirect()->route('os-itens-produto.index')
+            ->with('success', 'Item de produto atualizado com sucesso!');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
     public function destroy(OsItemProduto $osItemProduto)
     {
-        //
+        $osItemProduto->delete();
+
+        return redirect()->route('os-itens-produto.index')
+            ->with('success', 'Item de produto excluído com sucesso!');
     }
 }

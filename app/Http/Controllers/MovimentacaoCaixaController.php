@@ -3,63 +3,75 @@
 namespace App\Http\Controllers;
 
 use App\Models\MovimentacaoCaixa;
+use App\Models\Pagamento;
 use Illuminate\Http\Request;
 
 class MovimentacaoCaixaController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
     public function index()
     {
-        //
+        $movimentacoes = MovimentacaoCaixa::with(['pagamento', 'user'])
+            ->paginate(10);
+
+        return view('movimentacoes-caixa.index', compact('movimentacoes'));
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
     public function create()
     {
-        //
+        $pagamentos = Pagamento::all();
+
+        return view('movimentacoes-caixa.create', compact('pagamentos'));
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(Request $request)
     {
-        //
+        $request->validate([
+            'data_movimento' => ['required', 'date'],
+            'tipo' => ['required', 'string', 'max:255'],
+            'descricao' => ['required', 'string', 'max:255'],
+            'valor' => ['required', 'numeric', 'min:0'],
+            'forma_pagamento' => ['required', 'string', 'max:255'],
+            'pagamento_id' => ['nullable', 'exists:pagamentos,id'],
+            'user_id' => ['required', 'exists:users,id'],
+        ]);
+
+        MovimentacaoCaixa::create($request->all());
+
+        return redirect()->route('movimentacoes-caixa.index')
+            ->with('success', 'Movimentação cadastrada com sucesso!');
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(MovimentacaoCaixa $movimentacaoCaixa)
-    {
-        //
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     */
     public function edit(MovimentacaoCaixa $movimentacaoCaixa)
     {
-        //
+        $pagamentos = Pagamento::all();
+
+        return view('movimentacoes-caixa.edit', compact('movimentacaoCaixa', 'pagamentos'));
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
     public function update(Request $request, MovimentacaoCaixa $movimentacaoCaixa)
     {
-        //
+        $request->validate([
+            'data_movimento' => ['required', 'date'],
+            'tipo' => ['required', 'string', 'max:255'],
+            'descricao' => ['required', 'string', 'max:255'],
+            'valor' => ['required', 'numeric', 'min:0'],
+            'forma_pagamento' => ['required', 'string', 'max:255'],
+            'pagamento_id' => ['nullable', 'exists:pagamentos,id'],
+            'user_id' => ['required', 'exists:users,id'],
+        ]);
+
+        $movimentacaoCaixa->update($request->all());
+
+        return redirect()->route('movimentacoes-caixa.index')
+            ->with('success', 'Movimentação atualizada com sucesso!');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
     public function destroy(MovimentacaoCaixa $movimentacaoCaixa)
     {
-        //
+        $movimentacaoCaixa->delete();
+
+        return redirect()->route('movimentacoes-caixa.index')
+            ->with('success', 'Movimentação excluída com sucesso!');
     }
 }
+

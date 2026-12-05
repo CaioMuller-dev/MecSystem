@@ -7,59 +7,58 @@ use Illuminate\Http\Request;
 
 class ServicoController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
     public function index()
     {
-        //
+        $servicos = Servico::with('itensOrdemServico')->paginate(10);
+
+        return view('servicos.index', compact('servicos'));
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
     public function create()
     {
-        //
+        return view('servicos.create');
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(Request $request)
     {
-        //
+        $request->validate([
+            'nome' => ['required', 'string', 'max:255'],
+            'preco_base' => ['required', 'numeric', 'min:0'],
+            'tempo_estimado_min' => ['required', 'integer', 'min:1'],
+            'ativo' => ['required', 'boolean'],
+        ]);
+
+        Servico::create($request->all());
+
+        return redirect()->route('servicos.index')
+            ->with('success', 'Serviço cadastrado com sucesso!');
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(Servico $servico)
-    {
-        //
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     */
     public function edit(Servico $servico)
     {
-        //
+        return view('servicos.edit', compact('servico'));
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
     public function update(Request $request, Servico $servico)
     {
-        //
+        $request->validate([
+            'nome' => ['required', 'string', 'max:255'],
+            'preco_base' => ['required', 'numeric', 'min:0'],
+            'tempo_estimado_min' => ['required', 'integer', 'min:1'],
+            'ativo' => ['required', 'boolean'],
+        ]);
+
+        $servico->update($request->all());
+
+        return redirect()->route('servicos.index')
+            ->with('success', 'Serviço atualizado com sucesso!');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
     public function destroy(Servico $servico)
     {
-        //
+        $servico->delete();
+
+        return redirect()->route('servicos.index')
+            ->with('success', 'Serviço excluído com sucesso!');
     }
 }

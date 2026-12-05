@@ -11,10 +11,27 @@
             </flux:sidebar.header>
 
             <flux:sidebar.nav>
-                <flux:sidebar.group :heading="__('Platform')" class="grid">
+                <flux:sidebar.group heading="Oficina" class="grid">
                     <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>
-                        {{ __('Dashboard') }}
+                        Visão geral
                     </flux:sidebar.item>
+
+                    <flux:sidebar.item icon="calendar-days" :href="route('agendamentos.index')" :current="request()->routeIs('agendamentos.*')" wire:navigate>Agenda</flux:sidebar.item>
+                    <flux:sidebar.item icon="wrench-screwdriver" :href="route('ordens-servico.index')" :current="request()->routeIs('ordens-servico.*')" wire:navigate>Ordens de serviço</flux:sidebar.item>
+                </flux:sidebar.group>
+
+                <flux:sidebar.group heading="Cadastros" class="grid">
+                    <flux:sidebar.item icon="users" :href="route('clientes.index')" :current="request()->routeIs('clientes.*')" wire:navigate>Clientes</flux:sidebar.item>
+                    <flux:sidebar.item icon="truck" :href="route('veiculos.index')" :current="request()->routeIs('veiculos.*')" wire:navigate>Veículos</flux:sidebar.item>
+                    <flux:sidebar.item icon="cube" :href="route('produtos.index')" :current="request()->routeIs('produtos.*')" wire:navigate>Produtos</flux:sidebar.item>
+                    <flux:sidebar.item icon="wrench" :href="route('servicos.index')" :current="request()->routeIs('servicos.*')" wire:navigate>Serviços</flux:sidebar.item>
+                    <flux:sidebar.item icon="tag" :href="route('categorias.index')" :current="request()->routeIs('categorias.*')" wire:navigate>Categorias</flux:sidebar.item>
+                    <flux:sidebar.item icon="user-group" :href="route('funcionarios.index')" :current="request()->routeIs('funcionarios.*')" wire:navigate>Funcionários</flux:sidebar.item>
+                </flux:sidebar.group>
+
+                <flux:sidebar.group heading="Financeiro e estoque" class="grid">
+                    <flux:sidebar.item icon="arrows-right-left" :href="route('movimentacoes-estoque.index')" :current="request()->routeIs('movimentacoes-estoque.*')" wire:navigate>Estoque</flux:sidebar.item>
+                    <flux:sidebar.item icon="banknotes" :href="route('caixa.index')" :current="request()->routeIs('caixa.*')" wire:navigate>Caixa</flux:sidebar.item>
                 </flux:sidebar.group>
             </flux:sidebar.nav>
 

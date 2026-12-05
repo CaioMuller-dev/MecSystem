@@ -3,75 +3,61 @@
 namespace App\Http\Controllers;
 
 use App\Models\MovimentacaoCaixa;
-use App\Models\Pagamento;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class MovimentacaoCaixaController extends Controller
 {
-    public function index()
+    public function index(Request $request): View
     {
-        $movimentacoes = MovimentacaoCaixa::with(['pagamento', 'user'])
-            ->paginate(10);
-
-        return view('movimentacoes-caixa.index', compact('movimentacoes'));
-    }
-
-    public function create()
-    {
-        $pagamentos = Pagamento::all();
-
-        return view('movimentacoes-caixa.create', compact('pagamentos'));
-    }
-
-    public function store(Request $request)
-    {
-        $request->validate([
-            'data_movimento' => ['required', 'date'],
-            'tipo' => ['required', 'string', 'max:255'],
-            'descricao' => ['required', 'string', 'max:255'],
-            'valor' => ['required', 'numeric', 'min:0'],
-            'forma_pagamento' => ['required', 'string', 'max:255'],
-            'pagamento_id' => ['nullable', 'exists:pagamentos,id'],
-            'user_id' => ['required', 'exists:users,id'],
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+            'tipo' => ['nullable', Rule::in(['Entrada', 'Saida'])],
+            'de' => ['nullable', 'date'],
+            'ate' => ['nullable', 'date', 'after_or_equal:de'],
+            'valor_min' => ['nullable', 'numeric', 'min:0', 'decimal:0,2'],
+            'valor_max' => ['nullable', 'numeric', 'min:0', 'decimal:0,2', 'gte:valor_min'],
         ]);
 
-        MovimentacaoCaixa::create($request->all());
+        $movimentacoes = MovimentacaoCaixa::query()->with(['pagamento', 'user'])
+            ->when($filters['q'] ?? null, function ($query, string $term): void {
+                $query->where(function ($query) use ($term): void {
+                    $query->where('descricao', 'like', "%{$term}%")
+                        ->orWhere('forma_pagamento', 'like', "%{$term}%")
+                        ->orWhereHas('user', fn ($user) => $user->where('name', 'like', "%{$term}%"));
+                });
+            })
+            ->when($filters['tipo'] ?? null, fn ($query, string $tipo) => $query->where('tipo', $tipo))
+            ->when($filters['de'] ?? null, fn ($query, string $date) => $query->whereDate('data_movimento', '>=', $date))
+            ->when($filters['ate'] ?? null, fn ($query, string $date) => $query->whereDate('data_movimento', '<=', $date))
+            ->when(isset($filters['valor_min']), fn ($query) => $query->where('valor', '>=', $filters['valor_min']))
+            ->when(isset($filters['valor_max']), fn ($query) => $query->where('valor', '<=', $filters['valor_max']))
+            ->latest('data_movimento')
+            ->paginate(20)
+            ->withQueryString();
+        $totalEntradas = MovimentacaoCaixa::where('tipo', 'Entrada')->sum('valor');
+        $totalSaidas = MovimentacaoCaixa::where('tipo', 'Saida')->sum('valor');
 
-        return redirect()->route('movimentacoes-caixa.index')
-            ->with('success', 'Movimentação cadastrada com sucesso!');
+        return view('caixa.index', compact('movimentacoes', 'totalEntradas', 'totalSaidas'));
     }
 
-    public function edit(MovimentacaoCaixa $movimentacaoCaixa)
+    public function storeExpense(Request $request): RedirectResponse
     {
-        $pagamentos = Pagamento::all();
-
-        return view('movimentacoes-caixa.edit', compact('movimentacaoCaixa', 'pagamentos'));
-    }
-
-    public function update(Request $request, MovimentacaoCaixa $movimentacaoCaixa)
-    {
-        $request->validate([
-            'data_movimento' => ['required', 'date'],
-            'tipo' => ['required', 'string', 'max:255'],
-            'descricao' => ['required', 'string', 'max:255'],
-            'valor' => ['required', 'numeric', 'min:0'],
-            'forma_pagamento' => ['required', 'string', 'max:255'],
-            'pagamento_id' => ['nullable', 'exists:pagamentos,id'],
-            'user_id' => ['required', 'exists:users,id'],
+        $validated = $request->validate([
+            'descricao' => ['required', 'string', 'max:180'],
+            'valor' => ['required', 'numeric', 'gt:0', 'max:99999999.99', 'decimal:0,2'],
+            'forma_pagamento' => ['nullable', 'string', 'max:30'],
         ]);
 
-        $movimentacaoCaixa->update($request->all());
+        MovimentacaoCaixa::create([
+            ...$validated,
+            'data_movimento' => now(),
+            'tipo' => 'Saida',
+            'user_id' => $request->user()->id,
+        ]);
 
-        return redirect()->route('movimentacoes-caixa.index')
-            ->with('success', 'Movimentação atualizada com sucesso!');
-    }
-
-    public function destroy(MovimentacaoCaixa $movimentacaoCaixa)
-    {
-        $movimentacaoCaixa->delete();
-
-        return redirect()->route('movimentacoes-caixa.index')
-            ->with('success', 'Movimentação excluída com sucesso!');
+        return redirect()->route('caixa.index')->with('success', 'Despesa registrada no caixa.');
     }
 }
-
